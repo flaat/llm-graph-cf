@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-graph-cf"
+dynamic = ["version"]
+description = "Natural-language explanations of graph counterfactuals with large language models"
+readme = "README.md"
+requires-python = ">=3.10"
+# The evaluation only needs the standard library; the other stages are optional extras.
+dependencies = []
+
+[project.optional-dependencies]
+# LLM stage, with the versions pinned in the original requirements (Linux, CUDA 12.1).
+generation = ["vllm==0.6.2", "torch==2.4.0", "transformers==4.45.1", "numpy==1.26.4", "tqdm>=4.66"]
+# AIDS counterfactuals (GNNExplainer).
+explainer = ["torch==2.4.0", "torch_geometric>=2.3", "tqdm>=4.66"]
+figures = ["matplotlib>=3.9", "networkx>=3.3"]
+dev = ["pytest>=8", "mypy>=1.10", "pre-commit>=3.5"]
+
+[project.scripts]
+llm-graph-cf = "llm_graph_cf.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "llm_graph_cf.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true

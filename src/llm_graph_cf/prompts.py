@@ -1,14 +1,80 @@
-STANDARD_PROMPT =   """
-                    Given the factual graph: {} and given the counterfactual example: {}
-                    and given the knowledge base about the dataset: {}, fill the dictionary!
-                    and provide an explanation about the change in classification for the target node, please evaluate also the influences of neighbors nodes."""
+"""Prompts given to the LLMs.
 
-ZERO_SHOT_PROMPT =  """
-                    Original graph: {}
-                    Counterfactual graph: {}
+The system prompt sets the role, background knowledge on counterfactual
+explanations and the dictionary the model must fill; the instance prompt holds
+the factual graph, the counterfactual graph and the dataset description.
+
+All texts are kept verbatim, whitespace included: they are the inputs of the
+models. The standard prompt and the system prompts reproduce exactly the prompts
+stored in ``data/results``.
+"""
+
+from __future__ import annotations
+
+from llm_graph_cf.registry import Dataset, Explainer, Task
+
+PROMPT_TYPES = ("standard", "zero", "few")
+
+_SYSTEM_PROMPT = (
+    "You are a language model that generates responses in a coherent and well-structured discourse style. "
+    "Avoid using bullet points, lists, or numerical outlines. Provide your responses in complete sentences and paragraphs, "
+    "explaining concepts clearly and concisely in a continuous flow."
+    "You must take a factual example , a graph, and its counterfactual example, another graph, "
+    "generated via {perturbation} perturbation and you must explain the differences."
+    "Counterfactual Explanation: A counterfactual explanation refers to a type of explanation in machine learning and "
+    "artificial intelligence that describes how altering certain input features can change the output of a model. "
+    "It answers 'what if' scenarios by identifying minimal changes necessary to achieve a different desired outcome. "
+    "Counterfactual explanations provide insights into the decision-making process of complex models, enhancing "
+    "transparency and interpretability."
+    "For example, consider a credit scoring model that denies a loan application. A counterfactual explanation might be: "
+    "'If your annual income had been $50,000 instead of $45,000, your loan would have been approved.' "
+    "This helps the applicant understand what specific change could lead to a different decision."
+    "Counterfactual Explanations in Graphs: Graphs are data structures consisting of nodes (vertices) and edges that "
+    "represent relationships between entities. Graphs are prevalent in various domains such as social networks, "
+    "biological networks, and knowledge graphs. When machine learning models, particularly Graph Neural Networks (GNNs), "
+    "are applied to graph data, interpreting their predictions becomes challenging due to the complexity of the graph "
+    "structure."
+    "Counterfactual explanations in graphs aim to provide insights into how changes in the graph's structure or node "
+    "features can alter the model's predictions. This involves identifying minimal modifications to the graph that "
+    "would change the outcome for a specific node or the entire graph."
+    "{output_instructions}"
+)
+
+# The dictionary the LLM must fill: its keys are read by the evaluation.
+_OUTPUT_INSTRUCTIONS: dict[Task, str] = {
+    "node": (
+        "You MUST fill this dictionary: infos={Target_Node_ID:'', Factual_Target_Node_Neighbors: [], "
+        "Factual_Target_Node_Features: [], Counterfactual_Target_Node_Neighbors: [], "
+        "Counterfactual_Target_Node_Features: [], Factual_Target_Node_Class: '', Counterfactual_Target_Node_class: '', "
+        "Target_Node_Features_Changed_From_Factual_To_Counterfactual: [], Natural_Language_Explanation: ''}"
+    ),
+    "graph": (
+        "You MUST fill this dictionary taking into account that Node_Differences must contain JUST the nodes' id "
+        "where the change happen, the Edge_Differences must contain a list of tuple representing the nodes involved "
+        "in the edges:  infos= {\n"
+        '        "Factual_Target_Graph_Class": None  ,\n'
+        '        "CounterFactual_Target_Graph_Class": None ,\n'
+        '        "Node_Differences": [],\n'
+        '        "Edge_Differences":  [] ,\n'
+        '        "Natural_Language_Explanation": None\n'
+        "    }"
+    ),
+}
+
+STANDARD_PROMPT = (
+    "Given the factual graph: {factual} and given the counterfactual example: {counterfactual} "
+    "and given the knowledge base about the dataset: {knowledge_base}, fill the dictionary!"
+    "and provide an explanation about the change in classification for the target node, "
+    "please evaluate also the influences of neighbors nodes."
+)
+
+ZERO_SHOT_PROMPT = """
+                    Original graph: {factual}
+                    Counterfactual graph: {counterfactual}
                     Explain why the classification result changed.
                     """
-                    
+
+# The example in the few-shot prompt comes from CiteSeer.
 FEW_SHOT_PROMPT = """
     Given the following example:
     
@@ -21,8 +87,34 @@ FEW_SHOT_PROMPT = """
     Explanation: The target node (Node 4) was originally classified as Information Retrieval. In the counterfactual scenario, it is classified as Machine Learning. The change in classification is primarily due to the removal of several attributes such as "valid," "long," "furthermor," "static," "boolean," "institut," "clearli," "travers," "th," "realis," "maxq," "inc," "occas," and "toot." Additionally, the neighboring nodes (Nodes 0 and 5) also underwent changes in their attributes, which likely influenced the classification of Node 4. Specifically, Node 0 lost attributes like "formal," "creativ," "unit," "explain," "divers," "transmiss," "prompt," "raster," "jinni," "cancer," while Node 5 lost attributes like "formal," "unit," "nine," "unrel," "savvysearch," "destin," "forag," "five," "grate," "nine," "unrel," "savvysearch," "destin," "forag," "five." These changes in the neighborhood context contributed to the shift in Node 4's classification from Information Retrieval to Machine Learning.
 
     Now for a new graph:
-    Original graph: {}
-    Counterfactual graph: {}
-    Dataset Knwoledge: {}
+    Original graph: {factual}
+    Counterfactual graph: {counterfactual}
+    Dataset Knwoledge: {knowledge_base}
     Based on the above examples, explain why the target node’s classification changed. Include how node features or neighbors contributed to the new prediction.
     """
+
+
+_INSTANCE_PROMPTS = {"standard": STANDARD_PROMPT, "zero": ZERO_SHOT_PROMPT, "few": FEW_SHOT_PROMPT}
+
+
+def system_prompt(perturbation: str, task: Task) -> str:
+    return _SYSTEM_PROMPT.format(perturbation=perturbation, output_instructions=_OUTPUT_INSTRUCTIONS[task])
+
+
+def instance_prompt(prompt_type: str, factual: str, counterfactual: str, knowledge_base: str) -> str:
+    try:
+        template = _INSTANCE_PROMPTS[prompt_type]
+    except KeyError:
+        raise ValueError(f"Unknown prompt type {prompt_type!r}: use one of {', '.join(PROMPT_TYPES)}.") from None
+    # Templates without a knowledge base ignore the extra argument.
+    return template.format(factual=factual, counterfactual=counterfactual, knowledge_base=knowledge_base)
+
+
+def build_messages(
+    dataset: Dataset, explainer: Explainer, factual: str, counterfactual: str, prompt_type: str = "standard"
+) -> list[dict[str, str]]:
+    """Chat messages for one factual/counterfactual pair."""
+    return [
+        {"role": "system", "content": system_prompt(explainer.perturbation, dataset.task)},
+        {"role": "user", "content": instance_prompt(prompt_type, factual, counterfactual, dataset.description)},
+    ]
