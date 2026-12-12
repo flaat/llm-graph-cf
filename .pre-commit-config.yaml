@@ -1,0 +1,11 @@
+# Checks run before every commit. Install them once with:
+#   pip install pre-commit
+#   pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: check-secrets
+        name: check for API keys, tokens and private keys
+        entry: python scripts/check_secrets.py
+        language: python
+        types: [text]

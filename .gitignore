@@ -1,3 +1,27 @@
+# Python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+build/
+dist/
+
+# Secrets: API keys are read from environment variables, never committed
+.env
+.env.*
+!.env.example
+
+# Tabular data, e.g. the questionnaire answers (personal data), and downloaded datasets
 *.csv
-__pycache__
+*.xlsx
+*.xls
+*.ods
+data/tudataset/
+
+# Generated figures
 figures
+
+# Private notes
+CLAUDE.local.md
+tkdd-context/

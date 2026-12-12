@@ -17,7 +17,7 @@ generation = ["vllm==0.6.2", "torch==2.4.0", "transformers==4.45.1", "numpy==1.2
 # AIDS counterfactuals (GNNExplainer).
 explainer = ["torch==2.4.0", "torch_geometric>=2.3", "tqdm>=4.66"]
 figures = ["matplotlib>=3.9", "networkx>=3.3"]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "mypy>=1.10", "pre-commit>=3.5"]
 
 [project.scripts]
 llm-graph-cf = "llm_graph_cf.cli:main"
