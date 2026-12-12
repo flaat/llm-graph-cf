@@ -1,6 +1,6 @@
 import json
 
-from llm_graph_cf.cli import main
+from llm_graph_cf.cli import _build_parser, main
 
 
 def test_evaluate_command(data_dir, results_dir, tmp_path, capsys):
@@ -24,3 +24,9 @@ def test_evaluate_finds_every_stored_model(data_dir, results_dir, capsys):
 def test_user_errors_exit_with_code_2(data_dir, tmp_path):
     assert main(["evaluate", "--dataset", "aids", "--explainer", "cf-gnn"]) == 2
     assert main(["evaluate", "--dataset", "cora", "--explainer", "cf-gnn", "--results-dir", str(tmp_path)]) == 2
+
+
+def test_the_explainer_defaults_are_those_of_the_original_script():
+    args = _build_parser().parse_args(["explain-aids"])
+    assert (args.seed, args.epochs, args.lr, args.batch_size) == (42, 99, 0.01, 32)
+    assert (args.explainer_epochs, args.removed_edges) == (1000, 5)

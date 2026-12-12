@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from llm_graph_cf import paths
+from llm_graph_cf.explainers.aids_gnnexplainer import ExplainerConfig
 from llm_graph_cf.prompts import PROMPT_TYPES
 from llm_graph_cf.registry import DATASETS, EXPLAINERS, MODELS
 
@@ -40,6 +41,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("-v", "--verbose", action="store_true", help="print debug messages")
     commands = parser.add_subparsers(title="commands", required=True)
+    _add_explain_aids(commands)
     _add_generate(commands)
     _add_evaluate(commands)
     return parser
@@ -61,6 +63,56 @@ def _add_common(command: argparse.ArgumentParser) -> None:
     command.add_argument(
         "--results-dir", type=Path, default="data/results", help="LLM responses (default: %(default)s)"
     )
+
+
+def _add_explain_aids(commands: argparse._SubParsersAction) -> None:
+    defaults = ExplainerConfig()
+    command = commands.add_parser(
+        "explain-aids",
+        help="generate the AIDS counterfactuals with GNNExplainer (torch_geometric)",
+        description="Train the GCN oracle on AIDS and generate the counterfactuals with GNNExplainer.",
+    )
+    command.add_argument("--seed", type=int, default=defaults.seed, help="(default: %(default)s)")
+    command.add_argument(
+        "--data-dir", type=Path, default="data", help="where the explainer outputs are written (default: %(default)s)"
+    )
+    command.add_argument(
+        "--dataset-root",
+        type=Path,
+        default="data/tudataset",
+        help="download folder of the AIDS dataset (default: %(default)s)",
+    )
+    oracle = command.add_argument_group("oracle")
+    oracle.add_argument("--epochs", type=int, default=defaults.epochs, help="(default: %(default)s)")
+    oracle.add_argument("--lr", type=float, default=defaults.lr, help="(default: %(default)s)")
+    oracle.add_argument("--batch-size", type=int, default=defaults.batch_size, help="(default: %(default)s)")
+    explainer = command.add_argument_group("explainer")
+    explainer.add_argument(
+        "--explainer-epochs", type=int, default=defaults.explainer_epochs, help="GNNExplainer epochs (default: %(default)s)"
+    )
+    explainer.add_argument(
+        "--removed-edges",
+        type=int,
+        default=defaults.removed_edges,
+        help="directed edges removed from each graph (default: %(default)s)",
+    )
+    command.set_defaults(handler=_run_explain_aids)
+
+
+def _run_explain_aids(args: argparse.Namespace) -> int:
+    from llm_graph_cf.explainers.aids_gnnexplainer import run
+
+    config = ExplainerConfig(
+        seed=args.seed,
+        epochs=args.epochs,
+        lr=args.lr,
+        batch_size=args.batch_size,
+        explainer_epochs=args.explainer_epochs,
+        removed_edges=args.removed_edges,
+    )
+    for path in run(config, data_dir=args.data_dir, dataset_root=args.dataset_root).values():
+        logger.info("Written %s", path)
+    return 0
 
 
 def _add_generate(commands: argparse._SubParsersAction) -> None:

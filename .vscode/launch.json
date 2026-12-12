@@ -2,6 +2,19 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Explain: AIDS / GNNExplainer",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "llm_graph_cf",
+            "args": [
+                "explain-aids"
+            ],
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/src"
+            },
+            "console": "integratedTerminal"
+        },
+        {
             "name": "Evaluate: AIDS / GNNExplainer",
             "type": "debugpy",
             "request": "launch",
@@ -37,13 +50,6 @@
             "env": {
                 "PYTHONPATH": "${workspaceFolder}/src"
             },
-            "console": "integratedTerminal"
-        },
-        {
-            "name": "Python Debugger: Explainer",
-            "type": "debugpy",
-            "request": "launch",
-            "program": "${workspaceFolder}/src/graph_explainer.py",
             "console": "integratedTerminal"
         }
     ]
