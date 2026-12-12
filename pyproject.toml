@@ -12,6 +12,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
+# LLM stage, with the versions pinned in the original requirements (Linux, CUDA 12.1).
+generation = ["vllm==0.6.2", "torch==2.4.0", "transformers==4.45.1", "numpy==1.26.4", "tqdm>=4.66"]
 figures = ["matplotlib>=3.9", "networkx>=3.3"]
 dev = ["pytest>=8"]
 

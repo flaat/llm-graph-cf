@@ -53,3 +53,8 @@ def response_path(
     if seed != DEFAULT_SEED:
         parts.append(f"seed{seed}")
     return Path(results_dir) / ("_".join(parts) + "_Response.json")
+
+
+def metadata_path(responses_file: Path) -> Path:
+    """Run settings, timings and skipped instances, saved next to the responses."""
+    return Path(responses_file).with_suffix(".meta.json")
